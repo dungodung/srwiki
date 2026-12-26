@@ -103,3 +103,18 @@ def test_masovne_izmene_warns_when_window_predates_recentchanges(client, monkeyp
 
     body = client.get("/masovne-izmene?start=2026-10-01T00:00").get_data(as_text=True)
     assert "više nisu dostupni" not in body
+
+
+def test_masovne_izmene_contributions_link_uses_underscores(client, monkeypatch):
+    import datetime
+
+    from app.tools import masovne_izmene
+
+    monkeypatch.setattr(masovne_izmene, "mass_editors", lambda start, host: [("Radun Balšić", 312)])
+    monkeypatch.setattr(
+        masovne_izmene, "oldest_available", lambda host: datetime.datetime(2026, 9, 10, 20, 14)
+    )
+
+    body = client.get("/masovne-izmene?start=2026-10-01T00:00").get_data(as_text=True)
+    assert "Доприноси/Radun_Bal%C5%A1i%C4%87\"" in body
+    assert ">Radun Balšić</a>" in body

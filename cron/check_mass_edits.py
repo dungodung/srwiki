@@ -23,6 +23,7 @@ a monitoring alert, not a one-shot notification log.
 import datetime
 import os
 import smtplib
+import urllib.parse
 from email.mime.text import MIMEText
 
 import pymysql
@@ -96,6 +97,16 @@ def mass_editors(start: datetime.datetime, end: datetime.datetime):
         conn.close()
 
 
+def contributions_url(username: str) -> str:
+    """Link to the user's contributions, safe to autolink in a plain-text
+    mail: spaces become underscores (as in MediaWiki page titles) and
+    characters that would cut the URL short or change its meaning are
+    percent-encoded; Cyrillic and other letters stay readable."""
+    title = username.replace(" ", "_")
+    title = "".join(urllib.parse.quote(ch, safe="") if ch in '?#&%"<>' else ch for ch in title)
+    return f"https://sr.wikipedia.org/wiki/Посебно:Доприноси/{title}"
+
+
 def send_violator_email(violators, window_start: datetime.datetime, window_end: datetime.datetime):
     period = f"{window_start.strftime('%d.%m.%Y. %H:%M')} – {window_end.strftime('%d.%m.%Y. %H:%M')}"
     lines = [
@@ -106,7 +117,7 @@ def send_violator_email(violators, window_start: datetime.datetime, window_end: 
     ]
     for username, count in violators:
         lines.append(f"• {username} — {count} измена")
-        lines.append(f"  Доприноси: https://sr.wikipedia.org/wiki/Посебно:Доприноси/{username}")
+        lines.append(f"  Доприноси: {contributions_url(username)}")
     lines.append("")
     lines.append(f"Пун преглед за овај период: {TOOL_URL}?start={window_start.strftime('%Y-%m-%dT%H:%M')}")
 
